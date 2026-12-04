@@ -3,6 +3,7 @@ import axiosInstance from './axiosInstance';
 export const adminRevenueApi = {
   // 1. Subscriptions & Couples Ledger
   getSubscriptions: (params) => axiosInstance.get('/admin/revenue/subscriptions', { params }),
+  getBundlePurchases: (params) => axiosInstance.get('/admin/revenue/bundle-purchases', { params }),
 
   // 2. Revenue KPIs & Executive Analytics
   getMetrics: (params) => axiosInstance.get('/admin/revenue/metrics', { params }),

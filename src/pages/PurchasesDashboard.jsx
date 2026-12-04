@@ -26,6 +26,15 @@ export default function PurchasesDashboard() {
   const [subPlatformFilter, setSubPlatformFilter] = useState('');
   const [subSearch, setSubSearch] = useState('');
 
+  // Bundle Purchases State
+  const [bundlePurchases, setBundlePurchases] = useState([]);
+  const [bundleLoading, setBundleLoading] = useState(false);
+  const [bundleTotal, setBundleTotal] = useState(0);
+  const [bundleSummary, setBundleSummary] = useState({ total_revenue: 0, completed_count: 0, refunded_count: 0 });
+  const [bundleSearch, setBundleSearch] = useState('');
+  const [bundleStatusFilter, setBundleStatusFilter] = useState('');
+  const [bundlePlatformFilter, setBundlePlatformFilter] = useState('');
+
   // Transactions State
   const [transactions, setTransactions] = useState([]);
   const [txLoading, setTxLoading] = useState(false);
@@ -96,10 +105,32 @@ export default function PurchasesDashboard() {
     }
   }, []);
 
+  const fetchBundlePurchases = useCallback(async () => {
+    try {
+      setBundleLoading(true);
+      const res = await adminRevenueApi.getBundlePurchases({
+        limit: 50,
+        status: bundleStatusFilter,
+        platform: bundlePlatformFilter,
+        search: bundleSearch,
+      });
+      if (res.data?.status === 'success') {
+        setBundlePurchases(res.data.data.purchases || []);
+        setBundleTotal(res.data.data.pagination?.total || 0);
+        if (res.data.data.summary) setBundleSummary(res.data.data.summary);
+      }
+    } catch (err) {
+      toast.error('Failed to load bundle purchases');
+    } finally {
+      setBundleLoading(false);
+    }
+  }, [bundleStatusFilter, bundlePlatformFilter, bundleSearch]);
+
   useEffect(() => {
     fetchMetrics();
     fetchSubscriptions(1);
-  }, [fetchMetrics, fetchSubscriptions]);
+    fetchBundlePurchases();
+  }, [fetchMetrics, fetchSubscriptions, fetchBundlePurchases]);
 
   // ── Handle Refund ───────────────────────────────────────────
   const submitRefund = async (e) => {
@@ -263,6 +294,21 @@ export default function PurchasesDashboard() {
         </button>
 
         <button
+          onClick={() => setActiveTab('bundles')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+            activeTab === 'bundles'
+              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-lg shadow-amber-500/10'
+              : 'text-slate-400 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <CreditCard className="w-4 h-4 text-amber-400" />
+          Bundle & Pack Purchases
+          <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">
+            {bundleTotal}
+          </span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('analytics')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
             activeTab === 'analytics'
@@ -290,6 +336,111 @@ export default function PurchasesDashboard() {
       {/* ── TAB 0: VIP ROOM PLANS & PRICING MANAGER ── */}
       {activeTab === 'plans' && (
         <RoomPlansPricingManager />
+      )}
+
+      {/* ── TAB: BUNDLE & PACK PURCHASES ──────────────────────────────────── */}
+      {activeTab === 'bundles' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="glass-card p-4">
+              <div className="text-xs uppercase text-slate-400 font-semibold">Total Bundle Revenue</div>
+              <div className="text-2xl font-bold text-emerald-400 mt-1">₹{bundleSummary.total_revenue}</div>
+            </div>
+            <div className="glass-card p-4">
+              <div className="text-xs uppercase text-slate-400 font-semibold">Completed Purchases</div>
+              <div className="text-2xl font-bold text-white mt-1">{bundleSummary.completed_count}</div>
+            </div>
+            <div className="glass-card p-4">
+              <div className="text-xs uppercase text-slate-400 font-semibold">Refunded</div>
+              <div className="text-2xl font-bold text-rose-400 mt-1">{bundleSummary.refunded_count}</div>
+            </div>
+          </div>
+
+          <div className="glass-card p-4 flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={bundleSearch}
+                onChange={(e) => setBundleSearch(e.target.value)}
+                placeholder="Search by user, email, bundle or product ID..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/50"
+              />
+            </div>
+            <select
+              value={bundleStatusFilter}
+              onChange={(e) => setBundleStatusFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-slate-200"
+            >
+              <option value="">All Statuses</option>
+              <option value="completed">Completed</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <select
+              value={bundlePlatformFilter}
+              onChange={(e) => setBundlePlatformFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-slate-200"
+            >
+              <option value="">All Platforms</option>
+              <option value="android">Android</option>
+              <option value="ios">iOS</option>
+            </select>
+          </div>
+
+          <div className="glass-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-white/5 text-xs uppercase text-slate-400 border-b border-white/10">
+                  <tr>
+                    <th className="px-4 py-3">User</th>
+                    <th className="px-4 py-3">Bundle / Product</th>
+                    <th className="px-4 py-3">Amount</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Platform / Source</th>
+                    <th className="px-4 py-3">Purchased At (IST)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {bundleLoading ? (
+                    <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-400">Loading bundle purchases...</td></tr>
+                  ) : bundlePurchases.length === 0 ? (
+                    <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-400">No bundle purchases found.</td></tr>
+                  ) : (
+                    bundlePurchases.map((p) => (
+                      <tr key={p.purchase_id} className="hover:bg-white/[0.03]">
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-white">{p.user_name}</div>
+                          <div className="text-xs text-slate-500">{p.user_email_masked}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-amber-300">{p.bundle_name}</div>
+                          <div className="text-[11px] text-slate-500 font-mono">{p.product_id}</div>
+                        </td>
+                        <td className="px-4 py-3 font-bold text-emerald-400">
+                          ₹{p.amount_paid}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                            p.status === 'completed'
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-rose-500/20 text-rose-300'
+                          }`}>
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-300">
+                          <span className="uppercase font-semibold">{p.platform}</span>
+                          <span className="text-slate-500"> · {p.payment_source}</span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-400">{p.purchased_at_ist}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* ── TAB 1: COUPLE SUBSCRIPTIONS & SEASON PASSES ────────────────────── */}
