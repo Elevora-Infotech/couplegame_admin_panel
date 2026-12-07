@@ -134,6 +134,7 @@ function CategoryModal({ editCat, nextOrder, onClose, onSaved }) {
                             filename: file.name,
                             mimeType: file.type,
                             base64: reader.result,
+                            categoryId: editCat?.id,
                           });
                           if (res.data?.data?.icon_url) {
                             const uploadedUrl = res.data.data.icon_url;
