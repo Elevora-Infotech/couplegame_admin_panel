@@ -35,6 +35,7 @@ function CategoryModal({ editCat, nextOrder, onClose, onSaved }) {
     icon_url: '', order_index: nextOrder, is_active: true,
   });
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(null); // null | 0..100
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
   const handleSubmit = async (e) => {
@@ -126,18 +127,36 @@ function CategoryModal({ editCat, nextOrder, onClose, onSaved }) {
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      if (file.size > 10 * 1024 * 1024) {
+                        toast.error('Image is larger than 10 MB. Please choose a smaller image.');
+                        e.target.value = '';
+                        return;
+                      }
+                      setUploadProgress(0);
                       const reader = new FileReader();
                       reader.onload = async () => {
                         try {
                           const { default: axiosInstance } = await import('../api/axiosInstance');
-                          const res = await axiosInstance.post('/admin/content/categories/upload-image', {
-                            filename: file.name,
-                            mimeType: file.type,
-                            base64: reader.result,
-                            categoryId: editCat?.id,
-                          });
+                          const res = await axiosInstance.post(
+                            '/admin/content/categories/upload-image',
+                            {
+                              filename: file.name,
+                              mimeType: file.type,
+                              base64: reader.result,
+                              categoryId: editCat?.id,
+                            },
+                            {
+                              onUploadProgress: (evt) => {
+                                if (evt.total) {
+                                  const pct = Math.min(99, Math.round((evt.loaded * 100) / evt.total));
+                                  setUploadProgress(pct);
+                                }
+                              },
+                            }
+                          );
                           if (res.data?.data?.icon_url) {
                             const uploadedUrl = res.data.data.icon_url;
+                            setUploadProgress(100);
                             set('icon_url', uploadedUrl);
                             if (editCat?.id) {
                               await axiosInstance.put(`/admin/dashboard/categories/${editCat.id}`, {
@@ -151,6 +170,8 @@ function CategoryModal({ editCat, nextOrder, onClose, onSaved }) {
                           }
                         } catch (err) {
                           toast.error(err.response?.data?.message || 'Image upload failed');
+                        } finally {
+                          setTimeout(() => setUploadProgress(null), 1200);
                         }
                       };
                       reader.readAsDataURL(file);
@@ -175,6 +196,20 @@ function CategoryModal({ editCat, nextOrder, onClose, onSaved }) {
               placeholder="https://... (e.g. https://your-domain.com/category.png)"
               className="w-full px-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
             />
+            {uploadProgress !== null && (
+              <div className="mt-2 space-y-1">
+                <div className="flex justify-between text-[11px] font-semibold text-indigo-300">
+                  <span>{uploadProgress < 100 ? 'Uploading to Supabase Storage...' : 'Upload complete!'}</span>
+                  <span>{uploadProgress}%</span>
+                </div>
+                <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-indigo-500 transition-all duration-150"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Active toggle */}
