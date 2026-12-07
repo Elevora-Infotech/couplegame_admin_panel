@@ -116,15 +116,48 @@ function CategoryModal({ editCat, nextOrder, onClose, onSaved }) {
               <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
                 Category Image URL <span className="text-slate-600 font-normal">(PNG, JPG, WebP)</span>
               </label>
-              {form.icon_url && (
-                <button
-                  type="button"
-                  onClick={() => set('icon_url', '')}
-                  className="text-[11px] text-slate-500 hover:text-red-400 transition-colors"
-                >
-                  Clear URL
-                </button>
-              )}
+              <div className="flex items-center gap-3">
+                <label className="cursor-pointer text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
+                  + Upload Image
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = async () => {
+                        try {
+                          const { default: axiosInstance } = await import('../api/axiosInstance');
+                          const res = await axiosInstance.post('/admin/content/categories/upload-image', {
+                            filename: file.name,
+                            mimeType: file.type,
+                            base64: reader.result,
+                          });
+                          if (res.data?.data?.icon_url) {
+                            set('icon_url', res.data.data.icon_url);
+                            toast.success('Image uploaded to Supabase Storage!');
+                          }
+                        } catch (err) {
+                          toast.error(err.response?.data?.message || 'Image upload failed');
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+                {form.icon_url && (
+                  <button
+                    type="button"
+                    onClick={() => set('icon_url', '')}
+                    className="text-[11px] text-slate-500 hover:text-red-400 transition-colors"
+                  >
+                    Clear URL
+                  </button>
+                )}
+              </div>
             </div>
             <input
               value={form.icon_url}
