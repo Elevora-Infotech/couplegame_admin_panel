@@ -136,8 +136,17 @@ function CategoryModal({ editCat, nextOrder, onClose, onSaved }) {
                             base64: reader.result,
                           });
                           if (res.data?.data?.icon_url) {
-                            set('icon_url', res.data.data.icon_url);
-                            toast.success('Image uploaded to Supabase Storage!');
+                            const uploadedUrl = res.data.data.icon_url;
+                            set('icon_url', uploadedUrl);
+                            if (editCat?.id) {
+                              await axiosInstance.put(`/admin/dashboard/categories/${editCat.id}`, {
+                                ...form,
+                                icon_url: uploadedUrl,
+                              });
+                              toast.success('Image uploaded & saved!');
+                            } else {
+                              toast.success('Image uploaded to Supabase Storage!');
+                            }
                           }
                         } catch (err) {
                           toast.error(err.response?.data?.message || 'Image upload failed');
