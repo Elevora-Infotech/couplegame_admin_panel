@@ -49,5 +49,19 @@ export const adminNotificationApi = {
   getLogs: async () => {
     const res = await api.get('/admin/notifications/logs');
     return res.data;
-  }
+  },
+
+  // Spec v3.0 Timelines & Rules
+  getRules: async () => {
+    const res = await api.get('/admin/notifications/rules');
+    return res.data;
+  },
+  updateRules: async (rules) => {
+    const res = await api.put('/admin/notifications/rules', rules);
+    return res.data;
+  },
+  resetRules: async () => {
+    const res = await api.post('/admin/notifications/rules/reset');
+    return res.data;
+  },
 };
