@@ -376,27 +376,68 @@ export default function PurchasesDashboard() {
         <RoomPlansPricingManager />
       )}
 
-      {/* ── TAB: COUPONS (10% - 90% MULTIPLES OF 10) ──────────────────────── */}
+      {/* ── TAB: COUPONS (10% - 100% MULTIPLES OF 10) ──────────────────────── */}
       {activeTab === 'coupons' && (
         <div className="space-y-4">
+          {/* Coupon Report Summary Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="glass-card p-4">
+              <div className="text-[11px] uppercase text-slate-400 font-semibold">Total Coupons</div>
+              <div className="text-2xl font-bold text-white mt-1">{coupons.length}</div>
+            </div>
+            <div className="glass-card p-4">
+              <div className="text-[11px] uppercase text-slate-400 font-semibold">Active Coupons</div>
+              <div className="text-2xl font-bold text-emerald-400 mt-1">
+                {coupons.filter((c) => c.is_active).length}
+              </div>
+            </div>
+            <div className="glass-card p-4">
+              <div className="text-[11px] uppercase text-slate-400 font-semibold">Total Redemptions</div>
+              <div className="text-2xl font-bold text-pink-400 mt-1">
+                {coupons.reduce((sum, c) => sum + Number(c.used_count || 0), 0)}
+              </div>
+            </div>
+            <div className="glass-card p-4">
+              <div className="text-[11px] uppercase text-slate-400 font-semibold">Total Discount Given</div>
+              <div className="text-2xl font-bold text-amber-400 mt-1">
+                ₹{coupons.reduce((sum, c) => sum + Number(c.used_count || 0) * Number(c.savings || 0), 0)}
+              </div>
+            </div>
+          </div>
+
           <div className="glass-card p-5 space-y-4">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Create Discount Coupon (10%–90% Only)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <input
-                type="text"
-                value={newCouponCode}
-                onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
-                placeholder="Code (e.g. LOVE50)"
-                className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-slate-500 uppercase"
-              />
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Create Discount Coupon (10%–100% Multiples of 10)</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <div className="flex gap-1.5 sm:col-span-2">
+                <input
+                  type="text"
+                  value={newCouponCode}
+                  onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
+                  placeholder="Custom code (e.g. LOVE50)"
+                  className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-slate-500 uppercase"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    let rand = '';
+                    for (let i = 0; i < 6; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+                    setNewCouponCode(`SSF${newCouponPct}_${rand}`);
+                  }}
+                  title="Auto-generate random code"
+                  className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-pink-300 whitespace-nowrap"
+                >
+                  🎲 Auto
+                </button>
+              </div>
               <select
                 value={newCouponPct}
                 onChange={(e) => setNewCouponPct(Number(e.target.value))}
                 className="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-slate-200"
               >
-                {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((pct) => (
+                {[10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((pct) => (
                   <option key={pct} value={pct}>
-                    {pct}% OFF (₹{Math.round(299 * (1 - pct / 100))})
+                    {pct}% OFF (₹{pct >= 100 ? 0 : Math.round(299 * (1 - pct / 100))})
                   </option>
                 ))}
               </select>
@@ -410,15 +451,21 @@ export default function PurchasesDashboard() {
               />
               <button
                 onClick={async () => {
-                  if (!newCouponCode.trim()) return toast.error('Enter coupon code');
+                  let finalCode = newCouponCode.trim().toUpperCase();
+                  if (!finalCode) {
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    let rand = '';
+                    for (let i = 0; i < 6; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+                    finalCode = `SSF${newCouponPct}_${rand}`;
+                  }
                   try {
                     await adminRevenueApi.createCoupon({
-                      code: newCouponCode.trim(),
+                      code: finalCode,
                       discount_percent: newCouponPct,
                       max_uses: newCouponMaxUses ? Number(newCouponMaxUses) : null,
                       expires_at: newCouponExpiry || null,
                     });
-                    toast.success(`Coupon ${newCouponCode.trim()} created!`);
+                    toast.success(`Coupon ${finalCode} created!`);
                     setNewCouponCode('');
                     setNewCouponMaxUses('');
                     setNewCouponExpiry('');
@@ -443,7 +490,7 @@ export default function PurchasesDashboard() {
                     <th className="px-4 py-3">Discount</th>
                     <th className="px-4 py-3">Final Price</th>
                     <th className="px-4 py-3">Product ID</th>
-                    <th className="px-4 py-3">Used</th>
+                    <th className="px-4 py-3">Usage Report</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
@@ -460,18 +507,25 @@ export default function PurchasesDashboard() {
                         <td className="px-4 py-3 font-semibold text-white">{c.discount_percent}% OFF</td>
                         <td className="px-4 py-3 font-bold text-emerald-400">₹{c.discounted_price}</td>
                         <td className="px-4 py-3 font-mono text-xs text-slate-400">{c.product_id}</td>
-                        <td className="px-4 py-3 text-slate-300">{c.used_count}{c.max_uses ? ` / ${c.max_uses}` : ''}</td>
+                        <td className="px-4 py-3 text-slate-300">
+                          <span className="font-bold text-white">{c.used_count || 0}</span>
+                          {c.max_uses ? ` / ${c.max_uses} uses` : ' uses'}
+                          <div className="text-[10px] text-slate-500">
+                            Saved ₹{Number(c.used_count || 0) * Number(c.savings || 0)}
+                          </div>
+                        </td>
                         <td className="px-4 py-3">
                           <button
                             onClick={async () => {
                               await adminRevenueApi.toggleCoupon(c.id, !c.is_active);
+                              toast.success(c.is_active ? 'Coupon deactivated' : 'Coupon activated');
                               fetchCoupons();
                             }}
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                               c.is_active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-400'
                             }`}
                           >
-                            {c.is_active ? 'Active' : 'Paused'}
+                            {c.is_active ? 'Active (Click to Pause)' : 'Deactivated (Click to Activate)'}
                           </button>
                         </td>
                         <td className="px-4 py-3 text-right">
