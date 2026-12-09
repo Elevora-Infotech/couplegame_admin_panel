@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   CreditCard, Loader2, TrendingUp, Filter, Search, ExternalLink, 
   AlertCircle, CheckCircle2, RotateCcw, Calendar, Smartphone, Crown,
-  Gift, ShieldCheck, X, Sparkles, AlertTriangle, ArrowUpRight
+  Gift, ShieldCheck, X, AlertTriangle, ArrowUpRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminRevenueApi } from '../api/adminRevenueApi';
@@ -31,14 +31,6 @@ export default function PurchasesDashboard() {
   const [bundleLoading, setBundleLoading] = useState(false);
   const [bundleTotal, setBundleTotal] = useState(0);
   const [bundleSummary, setBundleSummary] = useState({ total_revenue: 0, completed_count: 0, refunded_count: 0 });
-
-  // Coupons State
-  const [coupons, setCoupons] = useState([]);
-  const [couponsLoading, setCouponsLoading] = useState(false);
-  const [newCouponCode, setNewCouponCode] = useState('');
-  const [newCouponPct, setNewCouponPct] = useState(10);
-  const [newCouponMaxUses, setNewCouponMaxUses] = useState('');
-  const [newCouponExpiry, setNewCouponExpiry] = useState('');
   const [bundleSearch, setBundleSearch] = useState('');
   const [bundleStatusFilter, setBundleStatusFilter] = useState('');
   const [bundlePlatformFilter, setBundlePlatformFilter] = useState('');
@@ -134,26 +126,11 @@ export default function PurchasesDashboard() {
     }
   }, [bundleStatusFilter, bundlePlatformFilter, bundleSearch]);
 
-  const fetchCoupons = useCallback(async () => {
-    try {
-      setCouponsLoading(true);
-      const res = await adminRevenueApi.getCoupons();
-      if (res.data?.status === 'success') {
-        setCoupons(res.data.data.coupons || []);
-      }
-    } catch {
-      // ignore initial load error
-    } finally {
-      setCouponsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     fetchMetrics();
     fetchSubscriptions(1);
     fetchBundlePurchases();
-    fetchCoupons();
-  }, [fetchMetrics, fetchSubscriptions, fetchBundlePurchases, fetchCoupons]);
+  }, [fetchMetrics, fetchSubscriptions, fetchBundlePurchases]);
 
   // ── Handle Refund ───────────────────────────────────────────
   const submitRefund = async (e) => {
@@ -354,200 +331,11 @@ export default function PurchasesDashboard() {
           <Crown className="w-4 h-4 text-violet-400" />
           💎 VIP Room Plans & Dynamic Pricing
         </button>
-
-        <button
-          onClick={() => setActiveTab('coupons')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-            activeTab === 'coupons'
-              ? 'bg-pink-500/20 text-pink-300 border border-pink-500/40 shadow-lg shadow-pink-500/10'
-              : 'text-slate-400 hover:text-white hover:bg-white/5'
-          }`}
-        >
-          <Sparkles className="w-4 h-4 text-pink-400" />
-          🎟️ Coupons (10%–100%)
-          <span className="text-xs px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 font-bold">
-            {coupons.length}
-          </span>
-        </button>
       </div>
 
       {/* ── TAB 0: VIP ROOM PLANS & PRICING MANAGER ── */}
       {activeTab === 'plans' && (
         <RoomPlansPricingManager />
-      )}
-
-      {/* ── TAB: COUPONS (10% - 100% MULTIPLES OF 10) ──────────────────────── */}
-      {activeTab === 'coupons' && (
-        <div className="space-y-4">
-          {/* Coupon Report Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="glass-card p-4">
-              <div className="text-[11px] uppercase text-slate-400 font-semibold">Total Coupons</div>
-              <div className="text-2xl font-bold text-white mt-1">{coupons.length}</div>
-            </div>
-            <div className="glass-card p-4">
-              <div className="text-[11px] uppercase text-slate-400 font-semibold">Active Coupons</div>
-              <div className="text-2xl font-bold text-emerald-400 mt-1">
-                {coupons.filter((c) => c.is_active).length}
-              </div>
-            </div>
-            <div className="glass-card p-4">
-              <div className="text-[11px] uppercase text-slate-400 font-semibold">Total Redemptions</div>
-              <div className="text-2xl font-bold text-pink-400 mt-1">
-                {coupons.reduce((sum, c) => sum + Number(c.used_count || 0), 0)}
-              </div>
-            </div>
-            <div className="glass-card p-4">
-              <div className="text-[11px] uppercase text-slate-400 font-semibold">Total Discount Given</div>
-              <div className="text-2xl font-bold text-amber-400 mt-1">
-                ₹{coupons.reduce((sum, c) => sum + Number(c.used_count || 0) * Number(c.savings || 0), 0)}
-              </div>
-            </div>
-          </div>
-
-          <div className="glass-card p-5 space-y-4">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Create Discount Coupon (10%–100% Multiples of 10)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-              <div className="flex gap-1.5 sm:col-span-2">
-                <input
-                  type="text"
-                  value={newCouponCode}
-                  onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
-                  placeholder="Custom code (e.g. LOVE50)"
-                  className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-slate-500 uppercase"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-                    let rand = '';
-                    for (let i = 0; i < 6; i++) rand += chars[Math.floor(Math.random() * chars.length)];
-                    setNewCouponCode(`SSF${newCouponPct}_${rand}`);
-                  }}
-                  title="Auto-generate random code"
-                  className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-pink-300 whitespace-nowrap"
-                >
-                  🎲 Auto
-                </button>
-              </div>
-              <select
-                value={newCouponPct}
-                onChange={(e) => setNewCouponPct(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-slate-200"
-              >
-                {[10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((pct) => (
-                  <option key={pct} value={pct}>
-                    {pct}% OFF (₹{pct >= 100 ? 0 : Math.round(299 * (1 - pct / 100))})
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                min={1}
-                value={newCouponMaxUses}
-                onChange={(e) => setNewCouponMaxUses(e.target.value)}
-                placeholder="Max uses (optional)"
-                className="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white placeholder-slate-500"
-              />
-              <button
-                onClick={async () => {
-                  let finalCode = newCouponCode.trim().toUpperCase();
-                  if (!finalCode) {
-                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-                    let rand = '';
-                    for (let i = 0; i < 6; i++) rand += chars[Math.floor(Math.random() * chars.length)];
-                    finalCode = `SSF${newCouponPct}_${rand}`;
-                  }
-                  try {
-                    await adminRevenueApi.createCoupon({
-                      code: finalCode,
-                      discount_percent: newCouponPct,
-                      max_uses: newCouponMaxUses ? Number(newCouponMaxUses) : null,
-                      expires_at: newCouponExpiry || null,
-                    });
-                    toast.success(`Coupon ${finalCode} created!`);
-                    setNewCouponCode('');
-                    setNewCouponMaxUses('');
-                    setNewCouponExpiry('');
-                    fetchCoupons();
-                  } catch (err) {
-                    toast.error(err.response?.data?.message || 'Failed to create coupon');
-                  }
-                }}
-                className="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-sm font-bold"
-              >
-                + Create Coupon
-              </button>
-            </div>
-          </div>
-
-          <div className="glass-card overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-white/5 text-xs uppercase text-slate-400 border-b border-white/10">
-                  <tr>
-                    <th className="px-4 py-3">Code</th>
-                    <th className="px-4 py-3">Discount</th>
-                    <th className="px-4 py-3">Final Price</th>
-                    <th className="px-4 py-3">Product ID</th>
-                    <th className="px-4 py-3">Usage Report</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {couponsLoading ? (
-                    <tr><td colSpan={7} className="px-4 py-6 text-center text-slate-400">Loading coupons...</td></tr>
-                  ) : coupons.length === 0 ? (
-                    <tr><td colSpan={7} className="px-4 py-6 text-center text-slate-400">No coupons created yet.</td></tr>
-                  ) : (
-                    coupons.map((c) => (
-                      <tr key={c.id} className="hover:bg-white/[0.03]">
-                        <td className="px-4 py-3 font-mono font-bold text-pink-300">{c.code}</td>
-                        <td className="px-4 py-3 font-semibold text-white">{c.discount_percent}% OFF</td>
-                        <td className="px-4 py-3 font-bold text-emerald-400">₹{c.discounted_price}</td>
-                        <td className="px-4 py-3 font-mono text-xs text-slate-400">{c.product_id}</td>
-                        <td className="px-4 py-3 text-slate-300">
-                          <span className="font-bold text-white">{c.used_count || 0}</span>
-                          {c.max_uses ? ` / ${c.max_uses} uses` : ' uses'}
-                          <div className="text-[10px] text-slate-500">
-                            Saved ₹{Number(c.used_count || 0) * Number(c.savings || 0)}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <button
-                            onClick={async () => {
-                              await adminRevenueApi.toggleCoupon(c.id, !c.is_active);
-                              toast.success(c.is_active ? 'Coupon deactivated' : 'Coupon activated');
-                              fetchCoupons();
-                            }}
-                            className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                              c.is_active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-400'
-                            }`}
-                          >
-                            {c.is_active ? 'Active (Click to Pause)' : 'Deactivated (Click to Activate)'}
-                          </button>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={async () => {
-                              await adminRevenueApi.deleteCoupon(c.id);
-                              toast.success('Coupon deleted');
-                              fetchCoupons();
-                            }}
-                            className="text-xs text-rose-400 hover:text-rose-300 font-semibold"
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* ── TAB: BUNDLE & PACK PURCHASES ──────────────────────────────────── */}
