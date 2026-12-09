@@ -18,4 +18,10 @@ export const adminRevenueApi = {
   // 5. Financial Operations (Refunds & Complimentary Grants)
   processRefund: (purchaseId, reason) => axiosInstance.post(`/admin/revenue/refund/${purchaseId}`, { reason }),
   grantComplimentary: (payload) => axiosInstance.post('/admin/revenue/complimentary-grant', payload),
+
+  // 6. Coupons (10% - 90% multiples of 10)
+  getCoupons: () => axiosInstance.get('/admin/coupons'),
+  createCoupon: (payload) => axiosInstance.post('/admin/coupons', payload),
+  toggleCoupon: (id, is_active) => axiosInstance.patch(`/admin/coupons/${id}/toggle`, { is_active }),
+  deleteCoupon: (id) => axiosInstance.delete(`/admin/coupons/${id}`),
 };
