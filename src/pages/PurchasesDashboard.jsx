@@ -300,7 +300,7 @@ export default function PurchasesDashboard() {
       </div>
 
       {/* Tabs Bar */}
-      <div className="flex items-center gap-2 border-b border-white/10 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-2">
         <button
           onClick={() => setActiveTab('subscriptions')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
@@ -364,7 +364,7 @@ export default function PurchasesDashboard() {
           }`}
         >
           <Sparkles className="w-4 h-4 text-pink-400" />
-          🎟️ Coupons (10%–90%)
+          🎟️ Coupons (10%–100%)
           <span className="text-xs px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 font-bold">
             {coupons.length}
           </span>
