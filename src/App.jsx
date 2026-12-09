@@ -37,6 +37,7 @@ import SoftLaunchDashboard from './pages/SoftLaunchDashboard';
 import TeamManagement from './pages/TeamManagement';
 import PlansManagement from './pages/PlansManagement';
 import CouponsManagement from './pages/CouponsManagement';
+import DeflectCards from './pages/DeflectCards';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -81,6 +82,7 @@ function AppRoutes() {
         <Route path="games" element={<GameManagement />} />
         <Route path="categories" element={<Categories />} />
         <Route path="cards" element={<CardCatalog />} />
+        <Route path="deflect-cards" element={<DeflectCards />} />
         <Route path="bundles" element={<BundlesManagement />} />
         <Route path="purchases" element={<PurchasesDashboard />} />
         <Route path="plans" element={<PlansManagement />} />
